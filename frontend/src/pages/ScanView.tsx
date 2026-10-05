@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useCallback, useRef, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import axios from 'axios';
 import VideoUpload from '@/components/VideoUpload';
 import JobStatus from '@/components/JobStatus';
 import Viewer3D from '@/components/Viewer3D';
@@ -10,7 +11,7 @@ import KeyframeStrip from '@/components/KeyframeStrip';
 import type { ModelMetadata } from '@/components/Viewer3D';
 import type { ModelMetadataResponse, KeyframeInfo, SceneManifestResponse } from '@/types/job';
 import { Card, CardContent } from '@/components/ui/card';
-import { Box, Download, ChevronDown, FileBox, FileCode, ArrowLeft, Pencil } from 'lucide-react';
+import { Box, Download, ChevronDown, FileBox, FileCode, ArrowLeft, Pencil, Loader2 } from 'lucide-react';
 import { downloadModel, getJobStatus, getSceneManifest } from '@/api/jobs';
 import { getScan, updateScan } from '@/api/scans';
 import { JobStatus as JobStatusEnum } from '@/types/job';
@@ -18,12 +19,23 @@ import { getApiBaseUrl } from '@/lib/apiBase';
 import { canShowReconstruction } from '@/lib/canShowReconstruction';
 import { saveErrorMessage } from '@/lib/saveErrorMessage';
 import { isRoomManifest } from '@/viewer/load/loadMeshScene';
+import { isRetryableRequestError, sleep } from '@/lib/retryableRequest';
+
+type ScanNavState = {
+  scanId?: number;
+  jobId?: string | null;
+  name?: string;
+  status?: string | null;
+};
+
+type ScanLoadPhase = 'idle' | 'loading' | 'ready' | 'error';
 
 export default function ScanView() {
   const { projectId, scanId } = useParams<{ projectId: string; scanId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const projectIdNum = projectId ? parseInt(projectId, 10) : 0;
-  const isNewScan = !scanId || scanId === 'new';
+  const isNewScan = scanId === 'new';
 
   const [scan, setScan] = useState<{ id: number; job_id: string | null; name: string } | null>(null);
   const [editingScanName, setEditingScanName] = useState(false);
@@ -45,6 +57,9 @@ export default function ScanView() {
   const [downloading, setDownloading] = useState(false);
   const [downloadOpen, setDownloadOpen] = useState(false);
   const downloadRef = useRef<HTMLDivElement>(null);
+  const [scanLoadPhase, setScanLoadPhase] = useState<ScanLoadPhase>('idle');
+  const [scanLoadError, setScanLoadError] = useState<string | null>(null);
+  const [scanReloadToken, setScanReloadToken] = useState(0);
 
   const resolveSceneManifest = useCallback(async (
     manifest: SceneManifestResponse | null | undefined,
@@ -61,6 +76,19 @@ export default function ScanView() {
     }
   }, [jobId]);
 
+  const resetViewerSession = useCallback(() => {
+    setModelUrl(null);
+    setObjUrl(null);
+    setModelMetadata(null);
+    setPrefetchedJobModelMetadata(null);
+    setKeyframes([]);
+    setSceneManifest(null);
+    setJobQualityPreset(null);
+    setProcessingTimeSeconds(null);
+    setMeshyTaskId(null);
+    setViewerZoneWarning(null);
+  }, []);
+
   // Load existing scan or create placeholder for new
   useEffect(() => {
     if (!projectIdNum) return;
@@ -70,16 +98,69 @@ export default function ScanView() {
       setJobQualityPreset(null);
       setEditingScanName(false);
       setScanNameError(null);
+      setScanLoadPhase('ready');
+      setScanLoadError(null);
+      resetViewerSession();
       return;
     }
     const sid = parseInt(scanId!, 10);
-    getScan(projectIdNum, sid)
-      .then((s) => {
+    if (Number.isNaN(sid)) return;
+
+    const nav = location.state as ScanNavState | null;
+    const navMatches = nav?.scanId === sid;
+
+    let cancelled = false;
+    setScanLoadPhase('loading');
+    setScanLoadError(null);
+    setScan(null);
+    setJobId(null);
+    resetViewerSession();
+
+    if (navMatches) {
+      setScan({
+        id: sid,
+        job_id: nav.jobId ?? null,
+        name: nav.name || '',
+      });
+      if (nav.jobId) setJobId(nav.jobId);
+    }
+
+    const load = async (attempt: number): Promise<void> => {
+      try {
+        const s = await getScan(projectIdNum, sid);
+        if (cancelled) return;
         setScan({ id: s.id, job_id: s.job_id, name: s.name || '' });
         setJobId(s.job_id || null);
-      })
-      .catch(() => setScan(null));
-  }, [projectIdNum, scanId, isNewScan]);
+        setScanLoadPhase('ready');
+        setScanLoadError(null);
+      } catch (err) {
+        if (cancelled) return;
+        if (attempt < 2 && isRetryableRequestError(err)) {
+          await sleep(1200 * (attempt + 1));
+          if (!cancelled) await load(attempt + 1);
+          return;
+        }
+        if (navMatches && nav?.jobId) {
+          setScanLoadPhase('ready');
+          setScanLoadError(
+            'The server is slow (storage almost full). Showing the saved scan from cache; refresh if something looks wrong.',
+          );
+          return;
+        }
+        setScanLoadPhase('error');
+        setScanLoadError(
+          axios.isAxiosError(err) && !err.response
+            ? 'Could not reach the server in time. The API may be busy — try again.'
+            : saveErrorMessage(err),
+        );
+      }
+    };
+
+    void load(0);
+    return () => {
+      cancelled = true;
+    };
+  }, [projectIdNum, scanId, isNewScan, location.state, scanReloadToken, resetViewerSession]);
 
   // Hydrate viewer for completed jobs on page reload
   useEffect(() => {
@@ -253,6 +334,12 @@ export default function ScanView() {
   const viewerSlotClass =
     'h-[min(520px,calc(100vh-220px))] lg:h-[calc(100vh-220px)] lg:min-h-[420px]';
 
+  const scanStillLoading = !isNewScan && scanLoadPhase === 'loading';
+  const scanLoadFailed = !isNewScan && scanLoadPhase === 'error';
+  const canShowUploadUi = isNewScan || scanLoadPhase === 'ready';
+
+  const retryScanLoad = () => setScanReloadToken((n) => n + 1);
+
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-4">
@@ -325,6 +412,9 @@ export default function ScanView() {
                     : `Room · ${sceneManifest?.zones?.length ?? 0} zones`
                   : `Single object · ${jobQualityPreset}`}
               </span>
+            )}
+            {scanLoadError && (
+              <p className="text-amber-400/90 text-xs mt-2">{scanLoadError}</p>
             )}
             {viewerZoneWarning && (
               <p className="text-amber-400/90 text-xs mt-2">{viewerZoneWarning}</p>
@@ -411,7 +501,14 @@ export default function ScanView() {
 
       <div className="flex flex-col lg:flex-row gap-4 lg:items-start">
         <div className="w-full lg:w-2/3 flex-shrink-0">
-          {canShowReconstruction({ modelUrl, sceneManifest }) ? (
+          {scanStillLoading && jobId ? (
+            <Card className={`${viewerSlotClass} flex items-center justify-center border border-white/[0.22] bg-neutral-950`}>
+              <CardContent className="flex flex-col items-center gap-3 text-gray-500">
+                <Loader2 className="w-8 h-8 animate-spin text-gray-400" />
+                <p className="text-sm">Loading saved scan…</p>
+              </CardContent>
+            </Card>
+          ) : canShowReconstruction({ modelUrl, sceneManifest }) ? (
             <div className={`rounded-xl overflow-hidden border border-white/[0.26] bg-neutral-950 ${viewerSlotClass} shadow-2xl shadow-white/[0.03]`}>
               <Viewer3D
                 modelUrl={modelUrl}
@@ -430,7 +527,9 @@ export default function ScanView() {
                 </div>
                 <h3 className="text-base font-medium text-gray-500 mb-1">3D Viewer</h3>
                 <p className="text-sm text-gray-600 max-w-xs mx-auto">
-                  Upload a video to start reconstruction. Your 3D model will appear here.
+                  {jobId
+                    ? 'Loading 3D model…'
+                    : 'Upload a video to start reconstruction. Your 3D model will appear here.'}
                 </p>
               </CardContent>
             </Card>
@@ -438,13 +537,31 @@ export default function ScanView() {
         </div>
 
         <div className="w-full lg:w-1/3 flex flex-col gap-4 lg:max-h-[calc(100vh-160px)] lg:overflow-y-auto scrollbar-thin">
-          <VideoUpload
-            onUploadSuccess={handleUploadSuccess}
-            jobStarted={!!jobId}
-            allowRerun
-            projectId={projectIdNum}
-            scanId={isNewScan ? undefined : scan?.id}
-          />
+          {scanStillLoading ? (
+            <Card className="w-full p-6 flex items-center justify-center gap-3 text-gray-500">
+              <Loader2 className="w-5 h-5 animate-spin" />
+              <span className="text-sm">Loading scan…</span>
+            </Card>
+          ) : scanLoadFailed ? (
+            <Card className="w-full p-6 text-center space-y-3">
+              <p className="text-sm text-red-400">{scanLoadError}</p>
+              <button
+                type="button"
+                onClick={retryScanLoad}
+                className="px-4 py-2 rounded-lg bg-white text-black text-sm font-medium"
+              >
+                Try again
+              </button>
+            </Card>
+          ) : canShowUploadUi ? (
+            <VideoUpload
+              onUploadSuccess={handleUploadSuccess}
+              jobStarted={!!jobId}
+              allowRerun
+              projectId={projectIdNum}
+              scanId={isNewScan ? undefined : scan?.id}
+            />
+          ) : null}
 
           {keyframes.length > 0 && (
             <Card className="w-full p-4">

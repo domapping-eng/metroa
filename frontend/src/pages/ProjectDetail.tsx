@@ -317,7 +317,14 @@ export default function ProjectDetail() {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => navigate(`/projects/${projectId}/scans/${s.id}`)}
+                    onClick={() => navigate(`/projects/${projectId}/scans/${s.id}`, {
+                      state: {
+                        scanId: s.id,
+                        jobId: s.job_id,
+                        name: s.name,
+                        status: s.status,
+                      },
+                    })}
                     className="block w-full text-left"
                   >
                     <ScanThumbnail
