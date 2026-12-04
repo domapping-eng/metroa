@@ -73,7 +73,10 @@ def _seed_demo_user():
 
         from core.brand import DEMO_EMAIL
 
-        LEGACY_DEMO_EMAIL = "demo@gaussian-splat.demo"
+        LEGACY_DEMO_EMAILS = (
+            "demo@mesh-up.app",
+            "demo@gaussian-splat.demo",
+        )
         pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
         db = SessionLocal()
         try:
@@ -82,12 +85,13 @@ def _seed_demo_user():
                 logger.info("Demo user already exists")
                 return
 
-            legacy = db.query(User).filter(User.email == LEGACY_DEMO_EMAIL).first()
-            if legacy:
-                legacy.email = DEMO_EMAIL
-                db.commit()
-                logger.info("Migrated legacy demo user to %s", DEMO_EMAIL)
-                return
+            for legacy_email in LEGACY_DEMO_EMAILS:
+                legacy = db.query(User).filter(User.email == legacy_email).first()
+                if legacy:
+                    legacy.email = DEMO_EMAIL
+                    db.commit()
+                    logger.info("Migrated legacy demo user %s to %s", legacy_email, DEMO_EMAIL)
+                    return
 
             demo_user = User(
                 email=DEMO_EMAIL,

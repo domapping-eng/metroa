@@ -76,7 +76,7 @@ class Settings(BaseSettings):
     DATABASE_URL: str = ""
 
     # Auth (JWT)
-    JWT_SECRET_KEY: str = "mesh-up-demo-secret-change-in-production"
+    JWT_SECRET_KEY: str = "metroa-demo-secret-change-in-production"
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = 60 * 24 * 7
 
@@ -104,6 +104,6 @@ def get_settings() -> Settings:
     if not settings.DATABASE_URL:
         db_path = settings.STORAGE_DIR / "data.db"
         settings.DATABASE_URL = f"sqlite:///{db_path}"
-    if settings.ENV == "production" and settings.JWT_SECRET_KEY == "mesh-up-demo-secret-change-in-production":
+    if settings.ENV == "production" and settings.JWT_SECRET_KEY == "metroa-demo-secret-change-in-production":
         raise RuntimeError("JWT_SECRET_KEY must be set in production")
     return settings

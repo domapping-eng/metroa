@@ -1,5 +1,5 @@
 """
-FastAPI entrypoint for MESH-UP (Meshy + Railway)
+FastAPI entrypoint for METROA (KIRI + Railway)
 """
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response

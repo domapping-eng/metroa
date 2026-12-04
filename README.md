@@ -1,10 +1,10 @@
-# MESH-UP
+# METROA
 
 **Video to 3D mesh** — converts room walkthrough videos into interactive **GLB meshes** via the **Meshy** image-to-3D API. Hosted on **Railway** (API + web services).
 
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`docs/RAILWAY-RUNBOOK.md`](docs/RAILWAY-RUNBOOK.md) for full details.
 
-**Demo login:** `demo@mesh-up.app` / `demo123`
+**Demo login:** `demo@metroa.app` / `demo123`
 
 ---
 
@@ -181,11 +181,11 @@ Typography: **Space Grotesk** (all UI).
 ## Project Structure
 
 ```
-mesh-up/
+metroa/
 ├── backend/
 │   ├── api/jobs.py                          # Upload, status, download endpoints
 │   ├── core/
-│   │   ├── brand.py                         # MESH-UP brand constants
+│   │   ├── brand.py                         # METROA brand constants
 │   │   ├── config.py                        # Quality presets, settings
 │   │   ├── models.py                        # Pydantic models
 │   │   └── pipeline.py                      # Job orchestration (video → KIRI → GLB)
@@ -193,7 +193,7 @@ mesh-up/
 │   ├── main.py                              # FastAPI entry
 │   └── requirements.txt
 ├── frontend/
-│   ├── src/lib/brand.ts                     # MESH-UP brand constants
+│   ├── src/lib/brand.ts                     # METROA brand constants
 │   ├── src/viewer/                          # GLB viewer (Babylon.js)
 │   └── package.json
 ├── Dockerfile.railway                       # API image
@@ -211,7 +211,7 @@ mesh-up/
 |---|---|
 | New scans fail immediately | Set `KIRI_API_KEY` on the api service |
 | Stale frontend after deploy | Hard-refresh (`Ctrl+Shift+R`) or redeploy on Railway |
-| Demo login fails | Use `demo@mesh-up.app` / `demo123`; re-seed DB if migrated from old demo user |
+| Demo login fails | Use `demo@metroa.app` / `demo123`; restart api so DB migrates legacy demo emails |
 | Jobs lost on redeploy | Attach volume on api at `/app/backend/storage` |
 
 ---
@@ -220,7 +220,7 @@ mesh-up/
 
 - **[ARCHITECTURE.md](./ARCHITECTURE.md)** — system architecture, Railway services, viewer features
 - **[docs/RAILWAY-RUNBOOK.md](./docs/RAILWAY-RUNBOOK.md)** — deploy and ops
-- **[docs/spike/meshy-vs-hi3d-decision.md](./docs/spike/meshy-vs-hi3d-decision.md)** — provider decision for MESH-UP
+- **[docs/spike/meshy-vs-hi3d-decision.md](./docs/spike/meshy-vs-hi3d-decision.md)** — provider decision for METROA
 ---
 
 ## Resources

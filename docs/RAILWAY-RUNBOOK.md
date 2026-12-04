@@ -1,6 +1,6 @@
-# Railway Operations Runbook — MESH-UP
+# Railway Operations Runbook — METROA
 
-Railway project: **mesh-up** (two services: `api` + `web`).
+Railway project: **metroa** (two services: `api` + `web`).
 
 Two Railway services in one project:
 
@@ -80,7 +80,7 @@ Railway dashboard → service → Deployments → redeploy previous version.
 
 | Issue | Fix |
 |---|---|
-| Demo login fails after rebrand | Use `demo@mesh-up.app` / `demo123`; delete SQLite on api volume to re-seed if old demo user remains |
+| Demo login fails after rebrand | Use `demo@metroa.app` / `demo123`; restart **api** to run demo-user email migration on the volume |
 | Login/API 404 on web domain | Set `BACKEND_URL` on web service to api public URL |
 | New scans fail immediately | Set `KIRI_API_KEY` on **api** |
 | Jobs lost on redeploy | Attach volume on **api** at `/app/backend/storage` |
