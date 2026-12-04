@@ -68,18 +68,6 @@ function AppRoutes() {
         }
       />
       <Route
-        path="/projects/:projectId/scans/new"
-        element={
-          <ProtectedRoute>
-            <DashboardLayout>
-              <Suspense fallback={<ScanViewFallback />}>
-                <ScanView />
-              </Suspense>
-            </DashboardLayout>
-          </ProtectedRoute>
-        }
-      />
-      <Route
         path="/projects/:projectId/scans/:scanId"
         element={
           <ProtectedRoute>

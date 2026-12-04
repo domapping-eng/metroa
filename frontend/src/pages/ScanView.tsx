@@ -20,6 +20,7 @@ import { canShowReconstruction } from '@/lib/canShowReconstruction';
 import { saveErrorMessage } from '@/lib/saveErrorMessage';
 import { isRoomManifest } from '@/viewer/load/loadMeshScene';
 import { isRetryableRequestError, sleep } from '@/lib/retryableRequest';
+import { isNewScanRoute } from '@/lib/scanRoutes';
 
 type ScanNavState = {
   scanId?: number;
@@ -35,7 +36,7 @@ export default function ScanView() {
   const navigate = useNavigate();
   const location = useLocation();
   const projectIdNum = projectId ? parseInt(projectId, 10) : 0;
-  const isNewScan = scanId === 'new';
+  const isNewScan = isNewScanRoute(scanId, location.pathname);
 
   const [scan, setScan] = useState<{ id: number; job_id: string | null; name: string } | null>(null);
   const [editingScanName, setEditingScanName] = useState(false);
