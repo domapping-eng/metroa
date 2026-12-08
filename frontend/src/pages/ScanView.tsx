@@ -358,7 +358,7 @@ export default function ScanView() {
                   type="text"
                   value={scanNameDraft}
                   onChange={(e) => setScanNameDraft(e.target.value)}
-                  className="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg bg-neutral-950 border border-white/[0.22] text-white text-sm focus:border-brand-accent/50 focus:ring-1 focus:ring-brand-accent/30 outline-none"
+                  className="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg bg-neutral-950 border border-white/[0.22] text-white text-sm input-brand-focus outline-none"
                   autoFocus
                 />
                 <button

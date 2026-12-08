@@ -1,0 +1,64 @@
+/**
+ * METROA brand accent — explicit CSS utilities (dark UI).
+ */
+:root {
+  --brand-accent: #efe752;
+  --brand-accent-hover: #e0d94b;
+  --brand-accent-muted: rgba(239, 231, 82, 0.15);
+  --brand-accent-border: rgba(239, 231, 82, 0.35);
+  --brand-accent-50: rgba(239, 231, 82, 0.5);
+  --brand-accent-30: rgba(239, 231, 82, 0.3);
+  --brand-on-accent: #0a0a0a;
+}
+
+.text-brand {
+  color: var(--brand-accent);
+}
+
+.bg-brand {
+  background-color: var(--brand-accent);
+}
+
+.bg-brand-muted {
+  background-color: var(--brand-accent-muted);
+}
+
+.border-brand {
+  border-color: var(--brand-accent-border);
+}
+
+.btn-brand {
+  background-color: var(--brand-accent);
+  color: var(--brand-on-accent);
+  font-weight: 600;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-brand:hover:not(:disabled) {
+  background-color: var(--brand-accent-hover);
+}
+
+.btn-brand:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.nav-item-active {
+  background-color: var(--brand-accent-muted);
+  color: var(--brand-accent);
+  border: 1px solid var(--brand-accent-border);
+}
+
+.input-brand-focus:focus {
+  border-color: var(--brand-accent-50);
+  box-shadow: 0 0 0 1px var(--brand-accent-30);
+  outline: none;
+}
+
+.card-brand-hover:hover {
+  border-color: var(--brand-accent-30);
+}
+
+.accent-brand {
+  accent-color: var(--brand-accent);
+}

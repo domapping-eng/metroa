@@ -149,7 +149,7 @@ export default function Dashboard() {
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Project name"
-              className="flex-1 px-4 py-2 rounded-lg bg-neutral-950 border border-white/[0.22] text-white placeholder-gray-500 text-sm focus:border-brand-accent/50 focus:ring-1 focus:ring-brand-accent/30 outline-none"
+              className="flex-1 px-4 py-2 rounded-lg bg-neutral-950 border border-white/[0.22] text-white placeholder-gray-500 text-sm input-brand-focus outline-none"
               autoFocus
             />
             <button
@@ -194,7 +194,7 @@ export default function Dashboard() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ delay: i * 0.05 }}
-                className={`relative rounded-xl border border-white/[0.22] bg-neutral-950 p-4 hover:border-brand-accent/30 transition-colors ${menuOpen === p.id ? 'z-30' : ''}`}
+                className={`relative rounded-xl border border-white/[0.22] bg-neutral-950 p-4 card-brand-hover transition-colors ${menuOpen === p.id ? 'z-30' : ''}`}
               >
                 <div className="flex items-start justify-between mb-2">
                   <FolderOpen className="w-8 h-8 text-white/50" />
@@ -215,7 +215,7 @@ export default function Dashboard() {
                       type="text"
                       value={renameDraft}
                       onChange={(e) => setRenameDraft(e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-lg bg-neutral-950 border border-white/[0.22] text-white text-sm focus:border-brand-accent/50 focus:ring-1 focus:ring-brand-accent/30 outline-none"
+                      className="w-full px-3 py-1.5 rounded-lg bg-neutral-950 border border-white/[0.22] text-white text-sm input-brand-focus outline-none"
                       autoFocus
                       onClick={(e) => e.stopPropagation()}
                     />

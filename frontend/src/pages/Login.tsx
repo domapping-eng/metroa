@@ -65,7 +65,7 @@ export default function Login() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full px-4 py-3 rounded-lg bg-neutral-950 border border-white/[0.22] text-white placeholder-gray-600 focus:border-brand-accent/50 focus:ring-1 focus:ring-brand-accent/30 outline-none transition-all text-sm"
+                className="w-full px-4 py-3 rounded-lg bg-neutral-950 border border-white/[0.22] text-white placeholder-gray-600 input-brand-focus outline-none transition-all text-sm"
                 required
               />
             </div>
@@ -76,7 +76,7 @@ export default function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-4 py-3 rounded-lg bg-neutral-950 border border-white/[0.22] text-white placeholder-gray-600 focus:border-brand-accent/50 focus:ring-1 focus:ring-brand-accent/30 outline-none transition-all text-sm"
+                className="w-full px-4 py-3 rounded-lg bg-neutral-950 border border-white/[0.22] text-white placeholder-gray-600 input-brand-focus outline-none transition-all text-sm"
                 required
               />
             </div>

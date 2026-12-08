@@ -7,10 +7,6 @@
   --foreground-rgb: 250, 250, 250;
   --background-start-rgb: 10, 10, 10;
   --background-end-rgb: 10, 10, 10;
-  --brand-accent: #efe752;
-  --brand-accent-hover: #e0d94b;
-  --brand-accent-muted: rgba(239, 231, 82, 0.15);
-  --brand-accent-border: rgba(239, 231, 82, 0.35);
   --brand-muted: #a3a3a3;
 }
 
@@ -78,12 +74,6 @@
   ::selection {
     background: rgba(239, 231, 82, 0.35);
     color: #0a0a0a;
-  }
-}
-
-@layer components {
-  .btn-brand {
-    @apply bg-brand-accent text-neutral-950 font-semibold hover:bg-brand-accentHover transition-colors disabled:opacity-50;
   }
 }
 

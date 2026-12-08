@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard';
 import ProjectDetail from './pages/ProjectDetail';
 import Settings from './pages/Settings';
 import './index.css';
+import './styles/brand.css';
 
 const ScanView = lazy(() => import('./pages/ScanView'));
 

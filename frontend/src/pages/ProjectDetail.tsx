@@ -184,7 +184,7 @@ export default function ProjectDetail() {
                 type="text"
                 value={projectNameDraft}
                 onChange={(e) => setProjectNameDraft(e.target.value)}
-                className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg bg-neutral-950 border border-white/[0.22] text-white text-sm focus:border-brand-accent/50 focus:ring-1 focus:ring-brand-accent/30 outline-none"
+                className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg bg-neutral-950 border border-white/[0.22] text-white text-sm input-brand-focus outline-none"
                 autoFocus
               />
               <button
@@ -266,7 +266,7 @@ export default function ProjectDetail() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ delay: i * 0.05 }}
-                className={`relative rounded-xl border border-white/[0.22] bg-neutral-950 p-4 hover:border-brand-accent/30 transition-colors ${menuOpen === s.id ? 'z-30' : ''}`}
+                className={`relative rounded-xl border border-white/[0.22] bg-neutral-950 p-4 card-brand-hover transition-colors ${menuOpen === s.id ? 'z-30' : ''}`}
               >
                 <div className="absolute right-2 top-2 z-10">
                   <button
@@ -291,7 +291,7 @@ export default function ProjectDetail() {
                       type="text"
                       value={scanNameDraft}
                       onChange={(e) => setScanNameDraft(e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-lg bg-neutral-950 border border-white/[0.22] text-white text-sm focus:border-brand-accent/50 focus:ring-1 focus:ring-brand-accent/30 outline-none"
+                      className="w-full px-3 py-1.5 rounded-lg bg-neutral-950 border border-white/[0.22] text-white text-sm input-brand-focus outline-none"
                       autoFocus
                     />
                     <div className="flex gap-2">

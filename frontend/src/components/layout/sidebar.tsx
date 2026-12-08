@@ -53,7 +53,7 @@ export function Sidebar({ activeItem = 'projects', onNavigate, userEmail = '', o
                 onClick={() => onNavigate?.(item.id)}
                 className={`flex w-full items-center px-4 py-3 rounded-lg text-sm transition-colors duration-200 ${
                   isActive
-                    ? 'bg-brand-accentMuted text-brand-accent border border-brand-accentBorder'
+                    ? 'nav-item-active'
                     : 'text-gray-500 hover:text-gray-200 hover:bg-white/[0.04]'
                 }`}
                 initial={{ opacity: 0, x: -20 }}
