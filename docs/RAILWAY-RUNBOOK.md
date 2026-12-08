@@ -110,7 +110,7 @@ After DNS propagates, certificates issue automatically; redeploy **web** if you 
 | Issue | Fix |
 |---|---|
 | Demo login fails after rebrand | Use `demo@metroa.app` / `demo123`; restart **api** to run demo-user email migration on the volume |
-| Login/API 404 on web domain | Set `BACKEND_URL` on web service to api public URL |
+| Login/API 404 on web domain | Set `BACKEND_URL` on web service to api public URL and redeploy **web**. If `/health` works but `/api/*` is 404, redeploy **web** with current `docker/nginx.frontend.conf.template` (variable `proxy_pass` must use `$request_uri`). |
 | **web** service Crashed | Check logs for `host not found in upstream`; set `BACKEND_URL` to `https://api-production-….up.railway.app` until API custom DNS works, redeploy **web** |
 | New scans fail immediately | Set `KIRI_API_KEY` on **api** |
 | Jobs lost on redeploy | Attach volume on **api** at `/app/backend/storage` |
