@@ -76,12 +76,42 @@ Reference config: [`railway.frontend.toml`](../railway.frontend.toml) → `Docke
 
 Railway dashboard → service → Deployments → redeploy previous version.
 
+## Custom domain — metroastudio.app
+
+Configured on Railway **web** (`metroastudio.app`, `www.metroastudio.app`) and **api** (`api.metroastudio.app`).
+
+**Web** `BACKEND_URL`: use the **Railway `*.up.railway.app` API URL** until `api.metroastudio.app` resolves in public DNS, then switch to `https://api.metroastudio.app` (no trailing slash). If `BACKEND_URL` points at a hostname that does not resolve, the **web** container nginx will crash-loop.
+
+At your DNS host, add traffic records Railway shows (values change per service — always confirm):
+
+```bash
+railway domain status <domain-id> --service web --json
+railway domain status <domain-id> --service api --json
+railway domain list --service web --json
+```
+
+Typical layout:
+
+| Host | Type | Target |
+|------|------|--------|
+| `@` (apex) | CNAME or ALIAS/ANAME | Railway hostname for `metroastudio.app` |
+| `www` | CNAME | Railway hostname for `www.metroastudio.app` |
+| `api` | CNAME | Railway hostname for `api.metroastudio.app` |
+| `_railway-verify` | TXT | ownership token for apex |
+| `_railway-verify.api` | TXT | ownership token for api |
+| `_railway-verify.www` | TXT | ownership token for www |
+
+Apex: many registrars cannot use a plain CNAME on `@`; use **ALIAS/ANAME** to the same Railway target, or Railway’s documented A-record set if offered in the dashboard.
+
+After DNS propagates, certificates issue automatically; redeploy **web** if you change `BACKEND_URL`.
+
 ## Troubleshooting
 
 | Issue | Fix |
 |---|---|
 | Demo login fails after rebrand | Use `demo@metroa.app` / `demo123`; restart **api** to run demo-user email migration on the volume |
 | Login/API 404 on web domain | Set `BACKEND_URL` on web service to api public URL |
+| **web** service Crashed | Check logs for `host not found in upstream`; set `BACKEND_URL` to `https://api-production-….up.railway.app` until API custom DNS works, redeploy **web** |
 | New scans fail immediately | Set `KIRI_API_KEY` on **api** |
 | Jobs lost on redeploy | Attach volume on **api** at `/app/backend/storage` |
 | Upload fails (413) | nginx `client_max_body_size` is 500m in frontend Dockerfile |

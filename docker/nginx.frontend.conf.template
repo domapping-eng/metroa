@@ -4,11 +4,15 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    # Resolve backend hostname at request time so nginx starts even if custom API DNS is not live yet.
+    resolver 1.1.1.1 8.8.8.8 valid=30s ipv6=off;
+
     gzip on;
     gzip_types text/plain text/css application/javascript application/json;
 
     location /health {
-        proxy_pass ${BACKEND_URL}/health;
+        set $backend_host "${BACKEND_HOST}";
+        proxy_pass https://$backend_host/health;
         proxy_http_version 1.1;
         proxy_ssl_server_name on;
         proxy_ssl_verify off;
@@ -19,7 +23,8 @@ server {
     }
 
     location /api/ {
-        proxy_pass ${BACKEND_URL}/api/;
+        set $backend_host "${BACKEND_HOST}";
+        proxy_pass https://$backend_host/api/;
         proxy_http_version 1.1;
         proxy_ssl_server_name on;
         proxy_ssl_verify off;
@@ -32,7 +37,8 @@ server {
     }
 
     location /static/ {
-        proxy_pass ${BACKEND_URL}/static/;
+        set $backend_host "${BACKEND_HOST}";
+        proxy_pass https://$backend_host/static/;
         proxy_http_version 1.1;
         proxy_ssl_server_name on;
         proxy_ssl_verify off;
