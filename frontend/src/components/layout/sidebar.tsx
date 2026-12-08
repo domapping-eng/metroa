@@ -1,5 +1,6 @@
 'use client';
 
+import { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { FolderOpen, Settings, User, LogOut } from 'lucide-react';
 import { BRAND_NAME, BRAND_VERSION } from '@/lib/brand';
@@ -10,23 +11,33 @@ interface SidebarProps {
   onNavigate?: (id: string) => void;
   userEmail?: string;
   onLogout?: () => void;
+  /** e.g. close button when rendered in mobile drawer */
+  headerAction?: ReactNode;
 }
 
-export function Sidebar({ activeItem = 'projects', onNavigate, userEmail = '', onLogout }: SidebarProps) {
+export function Sidebar({
+  activeItem = 'projects',
+  onNavigate,
+  userEmail = '',
+  onLogout,
+  headerAction,
+}: SidebarProps) {
   const navigationItems = [
     { id: 'projects', label: 'My Projects', icon: FolderOpen, href: '/dashboard' },
     { id: 'settings', label: 'Settings', icon: Settings, href: '/dashboard/settings' },
   ];
 
   return (
-    <div className="w-64 bg-neutral-950 flex flex-col h-full border-r border-white/[0.18] flex-shrink-0">
-      <div className="p-6 flex flex-col h-full">
+    <div className="w-full md:w-64 bg-neutral-950 flex flex-col h-full border-r border-white/[0.18] flex-shrink-0">
+      <div className="p-4 sm:p-6 flex flex-col h-full">
         <motion.div
+          className="flex items-start justify-between gap-2 mb-6 md:mb-8"
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.3 }}
         >
-          <BrandMark className="mb-8" titleClassName="text-xl" />
+          <BrandMark className="min-w-0" titleClassName="text-xl" />
+          {headerAction}
         </motion.div>
 
         <motion.div
