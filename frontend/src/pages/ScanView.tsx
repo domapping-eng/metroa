@@ -358,13 +358,13 @@ export default function ScanView() {
                   type="text"
                   value={scanNameDraft}
                   onChange={(e) => setScanNameDraft(e.target.value)}
-                  className="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg bg-neutral-950 border border-white/[0.22] text-white text-sm focus:border-white/50 outline-none"
+                  className="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg bg-neutral-950 border border-white/[0.22] text-white text-sm focus:border-brand-accent/50 focus:ring-1 focus:ring-brand-accent/30 outline-none"
                   autoFocus
                 />
                 <button
                   type="submit"
                   disabled={!scanNameDraft.trim() || savingScanName}
-                  className="px-3 py-1.5 rounded-lg bg-white text-black text-xs font-medium disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg btn-brand text-xs font-medium"
                 >
                   Save
                 </button>
@@ -549,7 +549,7 @@ export default function ScanView() {
               <button
                 type="button"
                 onClick={retryScanLoad}
-                className="px-4 py-2 rounded-lg bg-white text-black text-sm font-medium"
+                className="px-4 py-2 rounded-lg btn-brand text-sm font-medium"
               >
                 Try again
               </button>

@@ -52,7 +52,7 @@ export default function Settings() {
               step={0.05}
               value={settings.sceneScale}
               onChange={(e) => setSettings((s) => ({ ...s, sceneScale: parseFloat(e.target.value) }))}
-              className="w-full mt-1 accent-white"
+              className="w-full mt-1 accent-brand-accent"
             />
             <span className="text-xs text-white/60">{settings.sceneScale.toFixed(2)}×</span>
           </label>
@@ -71,7 +71,7 @@ export default function Settings() {
                   lighting: { ...s.lighting, hemiIntensity: parseFloat(e.target.value) },
                 }))
               }
-              className="w-full mt-1 accent-white"
+              className="w-full mt-1 accent-brand-accent"
             />
           </label>
 
@@ -89,7 +89,7 @@ export default function Settings() {
                   lighting: { ...s.lighting, dirIntensity: parseFloat(e.target.value) },
                 }))
               }
-              className="w-full mt-1 accent-white"
+              className="w-full mt-1 accent-brand-accent"
             />
           </label>
 
@@ -107,7 +107,7 @@ export default function Settings() {
                   lighting: { ...s.lighting, envIntensity: parseFloat(e.target.value) },
                 }))
               }
-              className="w-full mt-1 accent-white"
+              className="w-full mt-1 accent-brand-accent"
             />
           </label>
 
@@ -120,7 +120,7 @@ export default function Settings() {
               step={0.05}
               value={settings.exposure ?? 1}
               onChange={(e) => setSettings((s) => ({ ...s, exposure: parseFloat(e.target.value) }))}
-              className="w-full mt-1 accent-white"
+              className="w-full mt-1 accent-brand-accent"
             />
           </label>
 

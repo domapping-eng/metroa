@@ -130,7 +130,7 @@ export default function Dashboard() {
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-black font-semibold hover:bg-neutral-200 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg btn-brand transition-colors"
         >
           <Plus className="w-4 h-4" />
           New Project
@@ -149,13 +149,13 @@ export default function Dashboard() {
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="Project name"
-              className="flex-1 px-4 py-2 rounded-lg bg-neutral-950 border border-white/[0.22] text-white placeholder-gray-500 text-sm focus:border-white/50 outline-none"
+              className="flex-1 px-4 py-2 rounded-lg bg-neutral-950 border border-white/[0.22] text-white placeholder-gray-500 text-sm focus:border-brand-accent/50 focus:ring-1 focus:ring-brand-accent/30 outline-none"
               autoFocus
             />
             <button
               type="submit"
               disabled={!newName.trim() || creating}
-              className="px-4 py-2 rounded-lg bg-white text-black font-medium disabled:opacity-50"
+              className="px-4 py-2 rounded-lg btn-brand font-medium"
             >
               {creating ? 'Creating...' : 'Create'}
             </button>
@@ -179,7 +179,7 @@ export default function Dashboard() {
           <p className="text-gray-600 text-sm mb-4">Create a project to start adding 3D scans</p>
           <button
             onClick={() => setShowCreate(true)}
-            className="px-4 py-2 rounded-lg bg-white text-black font-medium"
+            className="px-4 py-2 rounded-lg btn-brand font-medium"
           >
             Create Project
           </button>
@@ -194,7 +194,7 @@ export default function Dashboard() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ delay: i * 0.05 }}
-                className={`relative rounded-xl border border-white/[0.22] bg-neutral-950 p-4 hover:border-white/[0.38] transition-colors ${menuOpen === p.id ? 'z-30' : ''}`}
+                className={`relative rounded-xl border border-white/[0.22] bg-neutral-950 p-4 hover:border-brand-accent/30 transition-colors ${menuOpen === p.id ? 'z-30' : ''}`}
               >
                 <div className="flex items-start justify-between mb-2">
                   <FolderOpen className="w-8 h-8 text-white/50" />
@@ -215,7 +215,7 @@ export default function Dashboard() {
                       type="text"
                       value={renameDraft}
                       onChange={(e) => setRenameDraft(e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-lg bg-neutral-950 border border-white/[0.22] text-white text-sm focus:border-white/50 outline-none"
+                      className="w-full px-3 py-1.5 rounded-lg bg-neutral-950 border border-white/[0.22] text-white text-sm focus:border-brand-accent/50 focus:ring-1 focus:ring-brand-accent/30 outline-none"
                       autoFocus
                       onClick={(e) => e.stopPropagation()}
                     />
@@ -223,7 +223,7 @@ export default function Dashboard() {
                       <button
                         type="submit"
                         disabled={!renameDraft.trim() || renaming}
-                        className="px-3 py-1 rounded-lg bg-white text-black text-xs font-medium disabled:opacity-50"
+                        className="px-3 py-1 rounded-lg btn-brand text-xs font-medium"
                       >
                         Save
                       </button>

@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import { FolderOpen, Settings, User, LogOut } from 'lucide-react';
 import { BRAND_NAME, BRAND_VERSION } from '@/lib/brand';
+import { BrandMark } from '@/components/BrandMark';
 
 interface SidebarProps {
   activeItem?: string;
@@ -25,9 +26,7 @@ export function Sidebar({ activeItem = 'projects', onNavigate, userEmail = '', o
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.3 }}
         >
-          <h2 className="text-2xl font-bold text-white mb-8 tracking-tighter">
-            {BRAND_NAME}
-          </h2>
+          <BrandMark className="mb-8" titleClassName="text-xl" />
         </motion.div>
 
         <motion.div
@@ -54,7 +53,7 @@ export function Sidebar({ activeItem = 'projects', onNavigate, userEmail = '', o
                 onClick={() => onNavigate?.(item.id)}
                 className={`flex w-full items-center px-4 py-3 rounded-lg text-sm transition-colors duration-200 ${
                   isActive
-                    ? 'bg-white/[0.08] text-white border border-white/[0.38]'
+                    ? 'bg-brand-accentMuted text-brand-accent border border-brand-accentBorder'
                     : 'text-gray-500 hover:text-gray-200 hover:bg-white/[0.04]'
                 }`}
                 initial={{ opacity: 0, x: -20 }}

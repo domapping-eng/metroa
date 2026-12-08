@@ -111,7 +111,7 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
   return (
     <label className="flex items-center justify-between text-white/60 cursor-pointer">
       <span>{label}</span>
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-white" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-brand-accent" />
     </label>
   );
 }
@@ -126,7 +126,7 @@ function Slider({
         <span className="text-white/40">{value.toFixed(2)}</span>
       </span>
       <input type="range" min={min} max={max} step={step} value={value}
-        onChange={(e) => onChange(parseFloat(e.target.value))} className="w-full accent-white" />
+        onChange={(e) => onChange(parseFloat(e.target.value))} className="w-full accent-brand-accent" />
     </label>
   );
 }

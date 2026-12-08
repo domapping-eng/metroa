@@ -10,7 +10,10 @@ const config: Config = {
         extend: {
             colors: {
                 brand: {
-                    green: '#ffffff',
+                    accent: '#efe752',
+                    accentHover: '#e0d94b',
+                    accentMuted: 'rgba(239, 231, 82, 0.15)',
+                    accentBorder: 'rgba(239, 231, 82, 0.35)',
                     lavender: '#d4d4d4',
                 },
                 primary: {
@@ -28,7 +31,7 @@ const config: Config = {
                 border: {
                     primary: 'rgba(255, 255, 255, 0.12)',
                     secondary: 'rgba(255, 255, 255, 0.08)',
-                    accent: 'rgba(255, 255, 255, 0.25)',
+                    accent: 'rgba(239, 231, 82, 0.35)',
                 },
             },
             fontFamily: {
@@ -49,7 +52,7 @@ const config: Config = {
             borderColor: {
                 'app-primary': 'rgba(255, 255, 255, 0.12)',
                 'app-secondary': 'rgba(255, 255, 255, 0.08)',
-                'app-accent': 'rgba(255, 255, 255, 0.25)',
+                'app-accent': 'rgba(239, 231, 82, 0.35)',
             },
             animation: {
                 'fade-in': 'fadeIn 0.5s ease-in-out',

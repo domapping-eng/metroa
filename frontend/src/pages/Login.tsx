@@ -7,7 +7,8 @@ import { motion } from 'framer-motion';
 import { ApiConfigBanner } from '@/components/ApiConfigBanner';
 import { formatLoginError } from '@/lib/authErrors';
 import { getApiBaseUrl } from '@/lib/apiBase';
-import { BRAND_NAME, BRAND_TAGLINE } from '@/lib/brand';
+import { BRAND_TAGLINE } from '@/lib/brand';
+import { BrandMark } from '@/components/BrandMark';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -46,9 +47,7 @@ export default function Login() {
       >
         <ApiConfigBanner />
         <div className="rounded-2xl border border-white/[0.22] bg-neutral-950 p-8 shadow-2xl">
-          <h1 className="text-2xl font-bold text-white mb-2 tracking-tighter">
-            {BRAND_NAME}
-          </h1>
+          <BrandMark className="mb-2" titleClassName="text-2xl" />
           <p className="text-gray-500 text-sm mb-2">{BRAND_TAGLINE}</p>
           <p className="text-gray-600 text-xs mb-2">Sign in to access your projects</p>
           {import.meta.env.PROD && (
@@ -66,7 +65,7 @@ export default function Login() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full px-4 py-3 rounded-lg bg-neutral-950 border border-white/[0.22] text-white placeholder-gray-600 focus:border-white/50 focus:ring-1 focus:ring-white/38 outline-none transition-all text-sm"
+                className="w-full px-4 py-3 rounded-lg bg-neutral-950 border border-white/[0.22] text-white placeholder-gray-600 focus:border-brand-accent/50 focus:ring-1 focus:ring-brand-accent/30 outline-none transition-all text-sm"
                 required
               />
             </div>
@@ -77,7 +76,7 @@ export default function Login() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-4 py-3 rounded-lg bg-neutral-950 border border-white/[0.22] text-white placeholder-gray-600 focus:border-white/50 focus:ring-1 focus:ring-white/38 outline-none transition-all text-sm"
+                className="w-full px-4 py-3 rounded-lg bg-neutral-950 border border-white/[0.22] text-white placeholder-gray-600 focus:border-brand-accent/50 focus:ring-1 focus:ring-brand-accent/30 outline-none transition-all text-sm"
                 required
               />
             </div>
@@ -99,7 +98,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-lg bg-white text-black font-semibold hover:bg-neutral-200 disabled:opacity-50 transition-colors"
+              className="w-full py-3 rounded-lg btn-brand"
             >
               {submitting ? 'Signing in...' : 'Sign in'}
             </button>

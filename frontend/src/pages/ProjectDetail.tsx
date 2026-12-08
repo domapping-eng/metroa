@@ -184,13 +184,13 @@ export default function ProjectDetail() {
                 type="text"
                 value={projectNameDraft}
                 onChange={(e) => setProjectNameDraft(e.target.value)}
-                className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg bg-neutral-950 border border-white/[0.22] text-white text-sm focus:border-white/50 outline-none"
+                className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg bg-neutral-950 border border-white/[0.22] text-white text-sm focus:border-brand-accent/50 focus:ring-1 focus:ring-brand-accent/30 outline-none"
                 autoFocus
               />
               <button
                 type="submit"
                 disabled={!projectNameDraft.trim() || savingProjectName}
-                className="px-3 py-1.5 rounded-lg bg-white text-black text-xs font-medium disabled:opacity-50"
+                className="px-3 py-1.5 rounded-lg btn-brand text-xs font-medium"
               >
                 Save
               </button>
@@ -228,7 +228,7 @@ export default function ProjectDetail() {
         <p className="text-gray-500 text-sm">Scans in this project</p>
         <button
           onClick={handleNewScan}
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-black font-semibold hover:bg-neutral-200 transition-colors"
+          className="flex items-center gap-2 px-4 py-2 rounded-lg btn-brand transition-colors"
         >
           <Plus className="w-4 h-4" />
           New Scan
@@ -242,7 +242,7 @@ export default function ProjectDetail() {
           <p className="text-gray-600 text-sm mb-4">Create a scan to upload a video and start 3D reconstruction</p>
           <button
             onClick={handleNewScan}
-            className="px-4 py-2 rounded-lg bg-white text-black font-medium"
+            className="px-4 py-2 rounded-lg btn-brand font-medium"
           >
             New Scan
           </button>
@@ -266,7 +266,7 @@ export default function ProjectDetail() {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
                 transition={{ delay: i * 0.05 }}
-                className={`relative rounded-xl border border-white/[0.22] bg-neutral-950 p-4 hover:border-white/[0.38] transition-colors ${menuOpen === s.id ? 'z-30' : ''}`}
+                className={`relative rounded-xl border border-white/[0.22] bg-neutral-950 p-4 hover:border-brand-accent/30 transition-colors ${menuOpen === s.id ? 'z-30' : ''}`}
               >
                 <div className="absolute right-2 top-2 z-10">
                   <button
@@ -291,14 +291,14 @@ export default function ProjectDetail() {
                       type="text"
                       value={scanNameDraft}
                       onChange={(e) => setScanNameDraft(e.target.value)}
-                      className="w-full px-3 py-1.5 rounded-lg bg-neutral-950 border border-white/[0.22] text-white text-sm focus:border-white/50 outline-none"
+                      className="w-full px-3 py-1.5 rounded-lg bg-neutral-950 border border-white/[0.22] text-white text-sm focus:border-brand-accent/50 focus:ring-1 focus:ring-brand-accent/30 outline-none"
                       autoFocus
                     />
                     <div className="flex gap-2">
                       <button
                         type="submit"
                         disabled={!scanNameDraft.trim() || savingScanName}
-                        className="px-3 py-1 rounded-lg bg-white text-black text-xs font-medium disabled:opacity-50"
+                        className="px-3 py-1 rounded-lg btn-brand text-xs font-medium"
                       >
                         Save
                       </button>
