@@ -61,3 +61,29 @@ def test_migrate_jobs_json(temp_storage):
 
     asyncio.run(run())
     assert not jobs_file.exists() or (logs_dir / "jobs.json.bak").exists()
+
+
+def test_resume_kiri_jobs_uses_human_status_label(temp_storage, monkeypatch):
+    from unittest.mock import AsyncMock, patch
+    from services.kiri.client import STATUS_FAILED
+
+    monkeypatch.setenv("KIRI_API_KEY", "test-key")
+    get_settings = __import__("core.config", fromlist=["get_settings"]).get_settings
+    get_settings.cache_clear()
+    manager = JobManager()
+
+    async def run():
+        job = await manager.create_job("room.mp4")
+        job.status = JobStatus.RECONSTRUCTING
+        job.meshy_task_id = "ser-1"
+        await manager.update_job(job)
+
+        with patch("services.kiri.client.KiriClient.get_status", AsyncMock(return_value=STATUS_FAILED)):
+            await manager.resume_kiri_jobs()
+
+        updated = await manager.get_job(job.job_id)
+        assert updated is not None
+        assert updated.status == JobStatus.ERROR
+        assert updated.error_message == "KIRI reconstruction failed (serialize ser-1)"
+
+    asyncio.run(run())

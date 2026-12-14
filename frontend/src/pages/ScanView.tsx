@@ -21,6 +21,7 @@ import { saveErrorMessage } from '@/lib/saveErrorMessage';
 import { isRoomManifest } from '@/viewer/load/loadMeshScene';
 import { isRetryableRequestError, sleep } from '@/lib/retryableRequest';
 import { isNewScanRoute } from '@/lib/scanRoutes';
+import { formatScanModeBadge, viewerPlaceholderMessage } from '@/lib/scanStatusUi';
 
 type ScanNavState = {
   scanId?: number;
@@ -51,6 +52,7 @@ export default function ScanView() {
   const [keyframes, setKeyframes] = useState<KeyframeInfo[]>([]);
   const [sceneManifest, setSceneManifest] = useState<SceneManifestResponse | null>(null);
   const [jobQualityPreset, setJobQualityPreset] = useState<string | null>(null);
+  const [jobStatus, setJobStatus] = useState<JobStatusEnum | null>(null);
   const [processingTimeSeconds, setProcessingTimeSeconds] = useState<number | null>(null);
   const [meshyTaskId, setMeshyTaskId] = useState<string | null>(null);
   const [elapsedTime, setElapsedTime] = useState<string>('--');
@@ -85,6 +87,7 @@ export default function ScanView() {
     setKeyframes([]);
     setSceneManifest(null);
     setJobQualityPreset(null);
+    setJobStatus(null);
     setProcessingTimeSeconds(null);
     setMeshyTaskId(null);
     setViewerZoneWarning(null);
@@ -170,6 +173,7 @@ export default function ScanView() {
     getJobStatus(jobId)
       .then(async (response) => {
         if (cancelled) return;
+        setJobStatus(response.status);
         if (
           response.status === JobStatusEnum.COMPLETED &&
           canShowReconstruction({
@@ -288,6 +292,7 @@ export default function ScanView() {
     setKeyframes([]);
     setSceneManifest(null);
     setJobQualityPreset(null);
+    setJobStatus(JobStatusEnum.UPLOADED);
     setProcessingTimeSeconds(null);
     setMeshyTaskId(null);
     if (scanIdFromResponse && isNewScan && projectId) {
@@ -407,11 +412,7 @@ export default function ScanView() {
                   ? 'text-emerald-400 border-emerald-500/30 bg-emerald-500/10'
                   : 'text-white/50 border-white/20 bg-white/5'
               }`}>
-                {                (sceneManifest?.shell_url || sceneManifest?.composition_mode === 'room_shell' || (sceneManifest?.zones?.length ?? 0) > 0)
-                  ? sceneManifest?.shell_url
-                    ? `Room shell${(sceneManifest?.zones?.length ?? 0) > 0 ? ` · ${sceneManifest.zones.length} detail` : ''}`
-                    : `Room · ${sceneManifest?.zones?.length ?? 0} zones`
-                  : `Single object · ${jobQualityPreset}`}
+                {formatScanModeBadge(jobQualityPreset, sceneManifest)}
               </span>
             )}
             {scanLoadError && (
@@ -528,9 +529,7 @@ export default function ScanView() {
                 </div>
                 <h3 className="text-base font-medium text-gray-500 mb-1">3D Viewer</h3>
                 <p className="text-sm text-gray-600 max-w-xs mx-auto">
-                  {jobId
-                    ? 'Loading 3D model…'
-                    : 'Upload a video to start reconstruction. Your 3D model will appear here.'}
+                  {viewerPlaceholderMessage(jobId, jobStatus)}
                 </p>
               </CardContent>
             </Card>
@@ -576,6 +575,7 @@ export default function ScanView() {
                 jobId={jobId}
                 onComplete={handleProcessingComplete}
                 onQualityPresetChange={setJobQualityPreset}
+                onStatusChange={setJobStatus}
                 onElapsedTimeChange={setElapsedTime}
                 embedded
               />
@@ -593,7 +593,7 @@ export default function ScanView() {
               jobInfo={{
                 qualityPreset: jobQualityPreset ?? undefined,
                 elapsedTime,
-                isProcessing: !!jobId && !canShowReconstruction({ modelUrl, sceneManifest }),
+                isProcessing: !!jobId && jobStatus !== JobStatusEnum.ERROR && !canShowReconstruction({ modelUrl, sceneManifest }),
                 meshyTaskId: meshyTaskId ?? prefetchedJobModelMetadata?.meshy_task_id,
                 thumbnailUrl: prefetchedJobModelMetadata?.thumbnail_url,
                 processingTimeSeconds: processingTimeSeconds ?? undefined,

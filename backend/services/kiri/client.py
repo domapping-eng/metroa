@@ -76,6 +76,7 @@ class KiriClient:
         self.base_url = base_url.rstrip("/")
         self.poll_interval_s = poll_interval_s
         self.timeout_s = timeout_s
+        self._last_status_payload: Optional[dict] = None
 
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self.api_key}"}
@@ -114,10 +115,19 @@ class KiriClient:
                 params={"serialize": serialize},
             )
         payload = _parse_kiri_response(response)
+        self._last_status_payload = payload
         status = (payload.get("data") or {}).get("status")
         if status is None:
             raise KiriError(f"KIRI status response missing status: {payload}")
-        return int(status)
+        status_int = int(status)
+        if status_int in (STATUS_FAILED, STATUS_EXPIRED) or status_int not in STATUS_LABELS:
+            logger.error(
+                "KIRI task %s terminal/unexpected status=%s payload=%s",
+                serialize,
+                status_int,
+                str(payload)[:500],
+            )
+        return status_int
 
     async def poll_until_complete(
         self,
@@ -127,6 +137,7 @@ class KiriClient:
         started = asyncio.get_running_loop().time()
         delay = self.poll_interval_s
         while True:
+            self._last_status_payload = None
             status = await self.get_status(serialize)
             label = STATUS_LABELS.get(status, str(status))
             logger.info("KIRI task %s status=%s", serialize, label)
@@ -135,7 +146,9 @@ class KiriClient:
             if status == STATUS_SUCCESS:
                 return status
             if status in (STATUS_FAILED, STATUS_EXPIRED):
-                raise KiriError(f"KIRI reconstruction {label} (serialize {serialize})")
+                detail = _extract_status_detail(self._last_status_payload)
+                suffix = f": {detail}" if detail else ""
+                raise KiriError(f"KIRI reconstruction {label} (serialize {serialize}){suffix}")
             elapsed = asyncio.get_running_loop().time() - started
             if elapsed >= self.timeout_s:
                 raise KiriError(
@@ -176,6 +189,26 @@ def _code_is_success(code: object) -> bool:
         return int(code) in _SUCCESS_CODES
     except (TypeError, ValueError):
         return False
+
+
+def _extract_status_detail(payload: Optional[dict]) -> Optional[str]:
+    """Pull a non-generic failure reason from a KIRI getStatus payload if present."""
+    if not isinstance(payload, dict):
+        return None
+    data = payload.get("data")
+    candidates: list[object] = []
+    if isinstance(data, dict):
+        candidates.extend(
+            data.get(k) for k in ("failReason", "error", "reason", "msg", "message")
+        )
+    candidates.extend(payload.get(k) for k in ("failReason", "error", "reason", "msg", "message"))
+    for raw in candidates:
+        if not isinstance(raw, str):
+            continue
+        cleaned = raw.strip()
+        if cleaned and cleaned.lower() not in {"ok", "success", "failed", "expired"}:
+            return cleaned
+    return None
 
 
 def _response_serialize(payload: dict) -> Optional[str]:

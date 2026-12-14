@@ -210,7 +210,7 @@ def validate_video(video_path: Path) -> ValidationResult:
     display_h = video_info.display_height or video_info.height
     if display_w > 1920 or display_h > 1080:
         warnings.append(
-            f"Video is {display_w}x{display_h}. It will be scaled to 1080p before reconstruction."
+            f"Video is {display_w}x{display_h}. It will be scaled to fit within 1920x1080 before reconstruction."
         )
 
     return ValidationResult(

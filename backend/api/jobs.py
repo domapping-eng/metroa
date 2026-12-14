@@ -1,6 +1,7 @@
 """
 API endpoints for job management
 """
+import asyncio
 import logging
 from fastapi import APIRouter, UploadFile, File, HTTPException, Form, Depends, Request
 from fastapi.responses import FileResponse, Response
@@ -406,7 +407,7 @@ async def get_thumbnail(job_id: str):
         glb_path = settings.MODELS_DIR / job.model_filename
         if not glb_path.is_file():
             raise HTTPException(status_code=404, detail="Thumbnail not available")
-        if not ensure_glb_thumbnail(glb_path, job_id):
+        if not await asyncio.to_thread(ensure_glb_thumbnail, glb_path, job_id):
             raise HTTPException(status_code=404, detail="Thumbnail not available")
 
     return FileResponse(

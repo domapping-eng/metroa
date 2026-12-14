@@ -174,3 +174,73 @@ def test_poll_status_success():
 
     assert asyncio.run(run()) == STATUS_SUCCESS
     assert seen == [STATUS_SUCCESS]
+
+
+def test_poll_status_failed_logs_payload_and_includes_detail(caplog):
+    body = {
+        "code": 0,
+        "msg": "success",
+        "ok": True,
+        "data": {"status": STATUS_FAILED, "failReason": "Insufficient image overlap"},
+    }
+
+    class Response:
+        status_code = 200
+
+        def json(self):
+            return body
+
+    class Client:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, url, headers=None, params=None):
+            return Response()
+
+    client = KiriClient("secret", poll_interval_s=0.01, timeout_s=5)
+
+    async def run():
+        with patch("services.kiri.client.httpx.AsyncClient", Client):
+            await client.poll_until_complete("abc123")
+
+    with pytest.raises(KiriError, match=r"KIRI reconstruction failed \(serialize abc123\): Insufficient image overlap"):
+        asyncio.run(run())
+    assert "Insufficient image overlap" in caplog.text
+
+
+def test_poll_status_failed_ignores_generic_success_msg():
+    body = {"code": 0, "msg": "success", "ok": True, "data": {"status": STATUS_FAILED}}
+
+    class Response:
+        status_code = 200
+
+        def json(self):
+            return body
+
+    class Client:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def get(self, url, headers=None, params=None):
+            return Response()
+
+    client = KiriClient("secret", poll_interval_s=0.01, timeout_s=5)
+
+    async def run():
+        with patch("services.kiri.client.httpx.AsyncClient", Client):
+            await client.poll_until_complete("abc123")
+
+    with pytest.raises(KiriError, match=r"^KIRI reconstruction failed \(serialize abc123\)$"):
+        asyncio.run(run())

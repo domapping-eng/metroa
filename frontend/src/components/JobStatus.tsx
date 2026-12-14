@@ -24,6 +24,7 @@ interface JobStatusProps {
   ) => void;
   /** Mirrors `quality_preset` from each successful status poll (null when job id changes, before first poll). */
   onQualityPresetChange?: (preset: string | null) => void;
+  onStatusChange?: (status: JobStatusEnum | null) => void;
   onElapsedTimeChange?: (elapsed: string) => void;
   embedded?: boolean;
 }
@@ -83,11 +84,13 @@ function networkPollWarning(failures: number): string {
   );
 }
 
-export default function JobStatus({ jobId, onComplete, onQualityPresetChange, onElapsedTimeChange, embedded }: JobStatusProps) {
+export default function JobStatus({ jobId, onComplete, onQualityPresetChange, onStatusChange, onElapsedTimeChange, embedded }: JobStatusProps) {
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
   const onQualityPresetChangeRef = useRef(onQualityPresetChange);
   onQualityPresetChangeRef.current = onQualityPresetChange;
+  const onStatusChangeRef = useRef(onStatusChange);
+  onStatusChangeRef.current = onStatusChange;
   const onElapsedTimeChangeRef = useRef(onElapsedTimeChange);
   onElapsedTimeChangeRef.current = onElapsedTimeChange;
   /** Avoid calling onComplete again when the poll effect restarts (e.g. parent re-render); resets when jobId changes. */
@@ -139,6 +142,7 @@ export default function JobStatus({ jobId, onComplete, onQualityPresetChange, on
     setConnectError(null);
     setConnectWarning(null);
     onQualityPresetChangeRef.current?.(null);
+    onStatusChangeRef.current?.(null);
   }, [jobId]);
 
   // Poll job status: keep retrying on network errors (35–70 min jobs); stop only on 404 or terminal status.
@@ -156,6 +160,7 @@ export default function JobStatus({ jobId, onComplete, onQualityPresetChange, on
           setConnectWarning(null);
           setConnectError(null);
           setStatus(response.status);
+          onStatusChangeRef.current?.(response.status);
           setProgress(response.progress);
           setError(response.error_message || null);
           if (response.quality_preset) {
@@ -208,7 +213,10 @@ export default function JobStatus({ jobId, onComplete, onQualityPresetChange, on
           console.error('Error fetching job status:', err);
 
           if (code === 404) {
-            if (!cancelled) setConnectError(jobNotFoundMessage());
+            if (!cancelled) {
+              setConnectError(jobNotFoundMessage());
+              onStatusChangeRef.current?.(JobStatusEnum.ERROR);
+            }
             return;
           }
 

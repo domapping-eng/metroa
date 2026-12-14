@@ -3,32 +3,37 @@ from __future__ import annotations
 
 import logging
 from pathlib import Path
+from typing import Optional
 
 from services.video.orientation import transpose_filter_for_rotation
 from utils.shell import run_command
 
 logger = logging.getLogger(__name__)
 
-KIRI_MAX_WIDTH = 1280
-KIRI_MAX_HEIGHT = 720
-KIRI_FPS = 15
+# KIRI Engine 3DGS API enforces a 1920x1080 resolution ceiling.
+# Using 1920x1080 keeps landscape at Full HD and portrait at ~608x1080
+# (above the 480p minimum width, instead of crushing portrait to 404x720).
+KIRI_MAX_WIDTH = 1920
+KIRI_MAX_HEIGHT = 1080
+KIRI_MAX_FPS = 24.0
+KIRI_FPS = 24
 
 
-async def prepare_video_for_kiri(
+def target_fps_for_kiri(source_fps: Optional[float]) -> float:
+    """Preserve source FPS when <= KIRI_MAX_FPS so frames are never duplicated."""
+    if source_fps is not None and source_fps > 0:
+        return min(float(source_fps), KIRI_MAX_FPS)
+    return KIRI_MAX_FPS
+
+
+def build_prepare_ffmpeg_cmd(
     source: Path,
     dest: Path,
     *,
     rotation_deg: int,
-    display_width: int,
-    display_height: int,
-) -> Path:
-    """
-    Bake display orientation into the pixels and send KIRI a 720p, 15 fps file.
-
-    A smaller video finishes sooner. KIRI still charges one credit. Phone videos
-    often keep a rotate tag; without baking it the reconstruction comes out sideways.
-    """
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    source_fps: Optional[float] = None,
+) -> list[str]:
+    """Build the FFmpeg command that normalizes orientation, resolution, and FPS for KIRI."""
     filters: list[str] = []
     transpose = transpose_filter_for_rotation(rotation_deg)
     if transpose:
@@ -37,9 +42,11 @@ async def prepare_video_for_kiri(
         f"scale='min({KIRI_MAX_WIDTH},iw)':'min({KIRI_MAX_HEIGHT},ih)':force_original_aspect_ratio=decrease"
     )
     filters.append("scale=trunc(iw/2)*2:trunc(ih/2)*2")
-    filters.append(f"fps={KIRI_FPS}")
+    fps = target_fps_for_kiri(source_fps)
+    fps_str = str(int(fps)) if fps.is_integer() else f"{fps:.2f}".rstrip("0").rstrip(".")
+    filters.append(f"fps={fps_str}")
 
-    cmd = [
+    return [
         "ffmpeg",
         "-y",
         "-noautorotate",
@@ -56,10 +63,42 @@ async def prepare_video_for_kiri(
         "veryfast",
         "-crf",
         "20",
+        "-movflags",
+        "+faststart",
         "-metadata:s:v:0",
         "rotate=0",
         str(dest),
     ]
-    logger.info("Normalizing %s for KIRI (rotation=%s, display=%dx%d)", source.name, rotation_deg, display_width, display_height)
+
+
+async def prepare_video_for_kiri(
+    source: Path,
+    dest: Path,
+    *,
+    rotation_deg: int,
+    display_width: int,
+    display_height: int,
+    source_fps: Optional[float] = None,
+) -> Path:
+    """
+    Bake display orientation into the pixels and normalize up to 1920x1080, <=24 fps for KIRI.
+
+    Phone videos often keep a rotate tag; without baking it the reconstruction comes out sideways.
+    """
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    cmd = build_prepare_ffmpeg_cmd(
+        source,
+        dest,
+        rotation_deg=rotation_deg,
+        source_fps=source_fps,
+    )
+    logger.info(
+        "Normalizing %s for KIRI (rotation=%s, display=%dx%d, target_fps=%.1f)",
+        source.name,
+        rotation_deg,
+        display_width,
+        display_height,
+        target_fps_for_kiri(source_fps),
+    )
     await run_command(cmd, timeout=600)
     return dest

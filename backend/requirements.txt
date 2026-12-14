@@ -17,4 +17,5 @@ httpx==0.27.0
 # 3D mesh metadata & scan thumbnails
 trimesh==3.23.5
 Pillow>=10.0.0
-numpy>=1.26.0
+# trimesh 3.23.5 calls ndarray.ptp(), which was removed in NumPy 2.0
+numpy>=1.26.0,<2.0

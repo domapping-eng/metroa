@@ -268,6 +268,7 @@ class JobManager:
         from services.kiri.client import (
             STATUS_EXPIRED,
             STATUS_FAILED,
+            STATUS_LABELS,
             STATUS_PROCESSING,
             STATUS_QUEUED,
             STATUS_SUCCESS,
@@ -308,8 +309,9 @@ class JobManager:
                     logger.warning("KIRI status check failed for %s: %s", job.job_id, exc)
                     continue
                 if status in (STATUS_FAILED, STATUS_EXPIRED):
+                    label = STATUS_LABELS.get(status, str(status))
                     job.status = JobStatus.ERROR
-                    job.error_message = f"KIRI reconstruction {status} (serialize {job.meshy_task_id})"
+                    job.error_message = f"KIRI reconstruction {label} (serialize {job.meshy_task_id})"
                 elif status == STATUS_SUCCESS:
                     job.status = JobStatus.DOWNLOADING_MODEL
                     job.error_message = None
@@ -370,9 +372,13 @@ class JobManager:
                 from services.mesh.thumbnail import ensure_glb_thumbnail, thumbnail_api_url
 
                 thumb_url = None
-                if ensure_glb_thumbnail(glb_path, job.job_id):
+                if await asyncio.to_thread(ensure_glb_thumbnail, glb_path, job.job_id):
                     thumb_url = thumbnail_api_url(job.job_id)
-                job.model_metadata = _extract_glb_metadata(glb_path, thumbnail_url=thumb_url)
+                job.model_metadata = await asyncio.to_thread(
+                    _extract_glb_metadata,
+                    glb_path,
+                    thumbnail_url=thumb_url,
+                )
                 job.status = JobStatus.COMPLETED
                 job.progress = 1.0
                 job.error_message = None

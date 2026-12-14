@@ -1,6 +1,7 @@
 """
 High-level orchestration: video → KIRI 3DGS-to-mesh → GLB.
 """
+import asyncio
 import logging
 import time
 from pathlib import Path
@@ -65,7 +66,14 @@ def _extract_glb_metadata(glb_path: Path, thumbnail_url: Optional[str] = None) -
         )
 
 
-async def _run_kiri_reconstruction(job: Job, video_path: Path, *, is_mask: bool, start_time: float) -> Job:
+async def _run_kiri_reconstruction(
+    job: Job,
+    video_path: Path,
+    *,
+    is_mask: bool,
+    start_time: float,
+    cleanup_video_after_submit: bool = False,
+) -> Job:
     """Submit a prepared video to KIRI, poll, and store the scene GLB."""
     job_manager = get_job_manager()
     client = KiriClient(
@@ -78,7 +86,11 @@ async def _run_kiri_reconstruction(job: Job, video_path: Path, *, is_mask: bool,
     job.progress = 0.25
     await job_manager.update_job(job)
 
-    serialize = await client.submit_3dgs_video(video_path, is_mask=is_mask)
+    try:
+        serialize = await client.submit_3dgs_video(video_path, is_mask=is_mask)
+    finally:
+        if cleanup_video_after_submit and isinstance(video_path, Path):
+            video_path.unlink(missing_ok=True)
     job.meshy_task_id = serialize
     await job_manager.update_job(job)
 
@@ -109,9 +121,9 @@ async def _run_kiri_reconstruction(job: Job, video_path: Path, *, is_mask: bool,
     zip_path.unlink(missing_ok=True)
 
     thumb_url = None
-    if ensure_glb_thumbnail(final_glb, job.job_id):
+    if await asyncio.to_thread(ensure_glb_thumbnail, final_glb, job.job_id):
         thumb_url = thumbnail_api_url(job.job_id)
-    metadata = _extract_glb_metadata(final_glb, thumbnail_url=thumb_url)
+    metadata = await asyncio.to_thread(_extract_glb_metadata, final_glb, thumbnail_url=thumb_url)
     if metadata:
         metadata.meshy_task_id = serialize
         job.model_metadata = metadata
@@ -147,6 +159,7 @@ async def process_job(job: Job) -> Job:
     preset = job.quality_preset or QualityPreset.QUALITY
     preset_config = QUALITY_PRESETS[preset]
 
+    prepared = settings.UPLOADS_DIR / f"{job.job_id}-kiri.mp4"
     try:
         video_path = settings.UPLOADS_DIR / job.video_filename
         if not video_path.exists():
@@ -157,19 +170,21 @@ async def process_job(job: Job) -> Job:
         await job_manager.update_job(job)
 
         orient = resolve_pipeline_orientation(video_path, job.validation)
-        prepared = settings.UPLOADS_DIR / f"{job.job_id}-kiri.mp4"
+        source_fps = job.validation.fps if job.validation else None
         video_for_kiri = await prepare_video_for_kiri(
             video_path,
             prepared,
             rotation_deg=orient.rotation_deg,
             display_width=orient.display_width,
             display_height=orient.display_height,
+            source_fps=source_fps,
         )
         return await _run_kiri_reconstruction(
             job,
             video_for_kiri,
             is_mask=preset_config.kiri_object_mask,
             start_time=start_time,
+            cleanup_video_after_submit=isinstance(video_for_kiri, Path) and video_for_kiri == prepared,
         )
     except KiriError as e:
         msg = str(e)
@@ -194,3 +209,5 @@ async def process_job(job: Job) -> Job:
         job.error_message = str(e)
         await job_manager.update_job(job)
         return job
+    finally:
+        prepared.unlink(missing_ok=True)
