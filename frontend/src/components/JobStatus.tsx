@@ -366,9 +366,17 @@ export default function JobStatus({ jobId, onComplete, onQualityPresetChange, on
         {error && !connectError && (
           <div className="p-4 rounded-lg bg-red-500/[0.06] border border-red-500/15 text-red-400 text-sm flex items-start">
             <AlertOctagon className="w-5 h-5 mr-3 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold mb-1">Process Failed</p>
+            <div className="space-y-1.5">
+              <p className="font-semibold">Process Failed</p>
               <p className="opacity-90">{error}</p>
+              {error.startsWith('KIRI reconstruction failed') && (
+                <p className="text-xs text-red-300/80 leading-relaxed">
+                  KIRI does not return a detailed failure reason. In Room mode (3DGS-to-mesh),
+                  failures usually happen from fast camera pans, motion blur, mirrors/blank walls,
+                  or mesh extraction timing out on large spaces. Try panning slower with steady lighting,
+                  or use Object mode for a single subject.
+                </p>
+              )}
             </div>
           </div>
         )}
