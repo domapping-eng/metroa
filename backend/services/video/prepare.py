@@ -10,22 +10,13 @@ from utils.shell import run_command
 
 logger = logging.getLogger(__name__)
 
-# KIRI Engine 3DGS API supports up to 1080p (1920x1080 landscape or 1080x1920 portrait).
-# Match the target bounding box to display orientation so portrait 1080x1920 videos
-# are not shrunk down to 608x1080.
-KIRI_MAX_LONG = 1920
-KIRI_MAX_SHORT = 1080
-KIRI_MAX_WIDTH = KIRI_MAX_LONG
-KIRI_MAX_HEIGHT = KIRI_MAX_SHORT
+# KIRI Engine video APIs strictly state: "The video resolution must not exceed 1920x1080".
+# Keep width <= 1920 and height <= 1080 for all orientations (portrait 9:16 -> ~608x1080,
+# well above the 480px minimum width without exceeding height=1080).
+KIRI_MAX_WIDTH = 1920
+KIRI_MAX_HEIGHT = 1080
 KIRI_MAX_FPS = 30.0
 KIRI_FPS = 30
-
-
-def kiri_scale_bounds(display_width: int, display_height: int) -> tuple[int, int]:
-    """Return orientation-aware (max_width, max_height) within a 1080p budget."""
-    if display_height > display_width:
-        return KIRI_MAX_SHORT, KIRI_MAX_LONG
-    return KIRI_MAX_LONG, KIRI_MAX_SHORT
 
 
 def target_fps_for_kiri(source_fps: Optional[float]) -> float:
@@ -45,13 +36,12 @@ def build_prepare_ffmpeg_cmd(
     source_fps: Optional[float] = None,
 ) -> list[str]:
     """Build the FFmpeg command that normalizes orientation, resolution, and FPS for KIRI."""
-    max_w, max_h = kiri_scale_bounds(display_width, display_height)
     filters: list[str] = []
     transpose = transpose_filter_for_rotation(rotation_deg)
     if transpose:
         filters.append(transpose)
     filters.append(
-        f"scale='min({max_w},iw)':'min({max_h},ih)':force_original_aspect_ratio=decrease"
+        f"scale='min({KIRI_MAX_WIDTH},iw)':'min({KIRI_MAX_HEIGHT},ih)':force_original_aspect_ratio=decrease"
     )
     filters.append("scale=trunc(iw/2)*2:trunc(ih/2)*2")
     fps = target_fps_for_kiri(source_fps)

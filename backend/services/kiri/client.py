@@ -81,20 +81,15 @@ class KiriClient:
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self.api_key}"}
 
-    async def submit_3dgs_video(self, video_path: Path, *, is_mask: bool) -> str:
-        """Upload a video and return the KIRI serialize id."""
+    async def _submit_video(self, endpoint: str, video_path: Path, data: dict[str, str], label: str) -> str:
+        """Upload a video to a KIRI video endpoint and return its serialize id."""
         if not video_path.exists():
             raise KiriError(f"Video not found: {video_path}")
-        data = {
-            "isMesh": "1",
-            "isMask": "1" if is_mask else "0",
-            "fileFormat": "glb",
-        }
         timeout = httpx.Timeout(600.0, connect=30.0)
         async with httpx.AsyncClient(timeout=timeout) as client:
             with video_path.open("rb") as handle:
                 response = await client.post(
-                    f"{self.base_url}/3dgs/video",
+                    f"{self.base_url}/{endpoint.lstrip('/')}",
                     headers=self._headers(),
                     data=data,
                     files={"videoFile": (video_path.name, handle, "video/mp4")},
@@ -103,8 +98,36 @@ class KiriClient:
         serialize = (payload.get("data") or {}).get("serialize")
         if not serialize:
             raise KiriError(f"KIRI upload did not return a serialize id: {payload}")
-        logger.info("KIRI 3DGS submitted serialize=%s mask=%s", serialize, is_mask)
+        logger.info("KIRI %s submitted serialize=%s", label, serialize)
         return str(serialize)
+
+    async def submit_3dgs_video(self, video_path: Path, *, is_mask: bool) -> str:
+        """Upload a video to KIRI 3DGS and return the serialize id."""
+        return await self._submit_video(
+            "3dgs/video",
+            video_path,
+            {
+                "isMesh": "1",
+                "isMask": "1" if is_mask else "0",
+                "fileFormat": "glb",
+            },
+            f"3DGS mask={is_mask}",
+        )
+
+    async def submit_photo_video(self, video_path: Path, *, is_mask: bool) -> str:
+        """Upload a video to KIRI Photogrammetry (/photo/video) and return the serialize id."""
+        return await self._submit_video(
+            "photo/video",
+            video_path,
+            {
+                "modelQuality": "1",
+                "textureQuality": "1",
+                "isMask": "1" if is_mask else "0",
+                "textureSmoothing": "1",
+                "fileFormat": "glb",
+            },
+            f"PhotoScan mask={is_mask}",
+        )
 
     async def get_status(self, serialize: str) -> int:
         timeout = httpx.Timeout(30.0, connect=15.0)

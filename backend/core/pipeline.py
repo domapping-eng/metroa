@@ -72,9 +72,8 @@ async def _run_kiri_reconstruction(
     *,
     is_mask: bool,
     start_time: float,
-    cleanup_video_after_submit: bool = False,
 ) -> Job:
-    """Submit a prepared video to KIRI, poll, and store the scene GLB."""
+    """Submit a prepared video to KIRI (3DGS with Photo Scan fallback), poll, and store GLB."""
     job_manager = get_job_manager()
     client = KiriClient(
         api_key=settings.KIRI_API_KEY,
@@ -86,11 +85,7 @@ async def _run_kiri_reconstruction(
     job.progress = 0.25
     await job_manager.update_job(job)
 
-    try:
-        serialize = await client.submit_3dgs_video(video_path, is_mask=is_mask)
-    finally:
-        if cleanup_video_after_submit and isinstance(video_path, Path):
-            video_path.unlink(missing_ok=True)
+    serialize = await client.submit_3dgs_video(video_path, is_mask=is_mask)
     job.meshy_task_id = serialize
     await job_manager.update_job(job)
 
@@ -105,7 +100,26 @@ async def _run_kiri_reconstruction(
             job.progress = min(0.85, job.progress + 0.02)
         await job_manager.update_job(job)
 
-    await client.poll_until_complete(serialize, on_poll=on_poll)
+    try:
+        await client.poll_until_complete(serialize, on_poll=on_poll)
+    except KiriError as first_err:
+        if "timed out" in str(first_err).lower() or not isinstance(video_path, Path) or not video_path.exists():
+            raise
+        logger.warning(
+            "KIRI 3DGS failed for job %s (%s); falling back to Photo Scan (/photo/video)",
+            job.job_id,
+            first_err,
+        )
+        job.status = JobStatus.SUBMITTING_RECONSTRUCTION
+        job.progress = 0.3
+        await job_manager.update_job(job)
+
+        serialize = await client.submit_photo_video(video_path, is_mask=is_mask)
+        job.meshy_task_id = serialize
+        job.status = JobStatus.RECONSTRUCTING
+        job.progress = 0.4
+        await job_manager.update_job(job)
+        await client.poll_until_complete(serialize, on_poll=on_poll)
 
     job.status = JobStatus.DOWNLOADING_MODEL
     job.progress = 0.9
@@ -184,7 +198,6 @@ async def process_job(job: Job) -> Job:
             video_for_kiri,
             is_mask=preset_config.kiri_object_mask,
             start_time=start_time,
-            cleanup_video_after_submit=isinstance(video_for_kiri, Path) and video_for_kiri == prepared,
         )
     except KiriError as e:
         msg = str(e)

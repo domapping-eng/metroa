@@ -176,3 +176,49 @@ def test_process_job_cleans_up_prepared_video_after_submit(temp_storage):
     asyncio.run(run())
     assert video_path.exists()
     assert not prepared_path.exists()
+
+
+def test_process_job_falls_back_to_photo_scan_when_3dgs_fails(temp_storage):
+    job = _job("fallback-job", QualityPreset.ROOM)
+    video_path = temp_storage.UPLOADS_DIR / "fallback-job.mp4"
+    video_path.write_bytes(b"source-video")
+    prepared_path = temp_storage.UPLOADS_DIR / "fallback-job-kiri.mp4"
+
+    async def fake_prepare(source, dest, **kwargs):
+        dest.write_bytes(b"normalized-video")
+        return dest
+
+    async def fake_download(serialize, dest):
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(dest, "w") as archive:
+            archive.writestr("scene.glb", b"glTF")
+
+    mock_client = AsyncMock()
+    mock_client.submit_3dgs_video.return_value = "kiri-3dgs-fail"
+    mock_client.submit_photo_video.return_value = "kiri-photo-ok"
+    mock_client.poll_until_complete.side_effect = [
+        KiriError("KIRI reconstruction failed (serialize kiri-3dgs-fail)"),
+        2,
+    ]
+    mock_client.download_model_zip.side_effect = fake_download
+
+    async def run():
+        with patch("core.pipeline.settings.KIRI_API_KEY", "test-key"), \
+             patch("core.pipeline.settings.UPLOADS_DIR", temp_storage.UPLOADS_DIR), \
+             patch("core.pipeline.settings.MODELS_DIR", temp_storage.MODELS_DIR), \
+             patch("core.pipeline.KiriClient", return_value=mock_client), \
+             patch("core.pipeline.resolve_pipeline_orientation", return_value=_orientation()), \
+             patch("core.pipeline.prepare_video_for_kiri", side_effect=fake_prepare), \
+             patch("core.pipeline._extract_glb_metadata", return_value=ModelMetadata(
+                 file_size=4, vertex_count=1, face_count=1, format="glb",
+             )), \
+             patch("core.pipeline.get_job_manager") as mock_jm:
+            mock_jm.return_value.update_job = AsyncMock()
+            result = await process_job(job)
+            assert result.status == JobStatus.COMPLETED
+            assert result.meshy_task_id == "kiri-photo-ok"
+            mock_client.submit_photo_video.assert_awaited_once()
+            assert mock_client.download_model_zip.await_args.args[0] == "kiri-photo-ok"
+
+    asyncio.run(run())
+    assert not prepared_path.exists()

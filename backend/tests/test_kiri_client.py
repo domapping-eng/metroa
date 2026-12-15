@@ -74,6 +74,47 @@ def test_submit_sends_mesh_and_mask(tmp_path):
     assert captured["auth"] == "Bearer secret"
 
 
+def test_submit_photo_video_sends_glb_params(tmp_path):
+    video = tmp_path / "walk.mp4"
+    video.write_bytes(b"video")
+    captured: dict = {}
+
+    class Response:
+        status_code = 200
+
+        def json(self):
+            return {"code": 0, "ok": True, "data": {"serialize": "photo-1"}}
+
+    class Client:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def post(self, url, headers=None, data=None, files=None):
+            captured["url"] = url
+            captured["data"] = data
+            return Response()
+
+    async def run():
+        with patch("services.kiri.client.httpx.AsyncClient", Client):
+            return await KiriClient("secret").submit_photo_video(video, is_mask=False)
+
+    assert asyncio.run(run()) == "photo-1"
+    assert captured["url"].endswith("/photo/video")
+    assert captured["data"] == {
+        "modelQuality": "1",
+        "textureQuality": "1",
+        "isMask": "0",
+        "textureSmoothing": "1",
+        "fileFormat": "glb",
+    }
+
+
 def _upload_client(body: dict):
     class Response:
         status_code = 200
